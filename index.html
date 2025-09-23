@@ -29,7 +29,7 @@
         } catch {}
       }, []);
 
-      // TEXT INPUTS — controlled, so they persist through re-renders
+      // Controlled text fields (values persist across re-renders)
       const [email, setEmail] = useState("");
       const [siteName, setSiteName] = useState("");
       const [cableRun, setCableRun] = useState("");
@@ -60,9 +60,9 @@
         for (const f of incoming) {
           try {
             const dataUrl = await toDataUrl(f);
-            withUrls.push({ file:f, url:dataUrl, broken:false, triedData:true });
+            withUrls.push({ file: f, url: dataUrl, broken: false, triedData: true });
           } catch {
-            withUrls.push({ file:f, url:URL.createObjectURL(f), broken:false, triedData:false });
+            withUrls.push({ file: f, url: URL.createObjectURL(f), broken: false, triedData: false });
           }
         }
         setFramePhotos(prev => [...prev, ...withUrls].slice(0, 6));
@@ -77,18 +77,11 @@
         setFramePhotos([]); setViewerIdx(null);
       }
 
-      // Save: thank-you then refresh
+      // Save: thank-you then refresh (no emailing)
       function onSave() {
         alert("Thank you for your submission. A copy has been sent to your email.");
         setTimeout(() => location.reload(), 120);
       }
-
-      // helper to make non-focusable, non-blurring buttons
-      const btnProps = {
-        type: "button",
-        tabIndex: -1,
-        onMouseDown: (e) => e.preventDefault()
-      };
 
       const Section = (props) =>
         React.createElement("section",{className:"bg-white rounded-2xl shadow p-4"}, props.children);
@@ -117,7 +110,6 @@
                   autoCapitalize:"none",
                   autoCorrect:"off",
                   spellCheck:"false",
-                  enterKeyHint:"done",
                   placeholder:"name@example.com",
                   value: email,
                   onChange: e => setEmail(e.target.value),
@@ -131,7 +123,6 @@
                   autoCapitalize:"words",
                   autoCorrect:"off",
                   spellCheck:"false",
-                  enterKeyHint:"done",
                   placeholder:"Site name",
                   value: siteName,
                   onChange: e => setSiteName(e.target.value),
@@ -148,28 +139,24 @@
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Is entire frame being decommissioned?"),
               React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",Object.assign({}, btnProps, {
+                React.createElement("button",{type:"button",
                   className:"py-2 rounded-xl border " + (frameDecom===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setFrameDecom(true)
-                }),"Yes"),
-                React.createElement("button",Object.assign({}, btnProps, {
+                  onClick:()=>setFrameDecom(true)},"Yes"),
+                React.createElement("button",{type:"button",
                   className:"py-2 rounded-xl border " + (frameDecom===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setFrameDecom(false)
-                }),"No")
+                  onClick:()=>setFrameDecom(false)},"No")
               )
             ),
 
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Is frame currently powered?"),
               React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",Object.assign({}, btnProps, {
+                React.createElement("button",{type:"button",
                   className:"py-2 rounded-xl border " + (framePowered===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setFramePowered(true)
-                }),"Yes"),
-                React.createElement("button",Object.assign({}, btnProps, {
+                  onClick:()=>setFramePowered(true)},"Yes"),
+                React.createElement("button",{type:"button",
                   className:"py-2 rounded-xl border " + (framePowered===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setFramePowered(false)
-                }),"No")
+                  onClick:()=>setFramePowered(false)},"No")
               )
             ),
 
@@ -196,22 +183,14 @@
                   React.createElement("input",{type:"file", accept:"image/*", capture:"environment", multiple:true, className:"hidden",
                     onChange:e=>handleFilesSelected(e.target.files)})
                 ),
-                framePhotos.length > 0 && React.createElement("button",Object.assign({}, btnProps, {
-                  className:"px-3 py-2 text-sm rounded-xl border border-gray-300",
-                  onClick: clearPhotos
-                }),"Clear")
+                framePhotos.length>0 && React.createElement("button",{type:"button", className:"px-3 py-2 text-sm rounded-xl border border-gray-300", onClick:clearPhotos},"Clear")
               ),
               framePhotos.length>0 && React.createElement("ul",{className:"mt-3 grid grid-cols-3 gap-2"},
                 framePhotos.map((p, idx) => React.createElement("li",{key:idx, className:"relative"},
-                  React.createElement("button",Object.assign({}, btnProps, {
-                    className:"group aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50",
-                    onClick:()=>setViewerIdx(idx),
-                    "aria-label":"Open frame photo " + (idx+1)
-                  }),
+                  React.createElement("button",{type:"button", className:"group aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50", onClick:()=>setViewerIdx(idx), "aria-label":"Open frame photo " + (idx+1)},
                     !p.broken ? React.createElement("img",{
                       src:p.url, alt:"Frame photo " + (idx+1), className:"h-full w-full object-cover",
                       onError:() => {
-                        // degrade to filename if preview fails
                         setFramePhotos(pp=>pp.map((ph,i)=> i===idx ? {...ph, broken:true} : ph));
                       }
                     }) : React.createElement("div",{className:"h-full w-full flex flex-col items-center justify-center text-xs text-gray-500 p-2"},
@@ -229,7 +208,7 @@
             React.createElement("div",{className:"relative max-w-full max-h-full"},
               !framePhotos[viewerIdx].broken ? React.createElement("img",{src:framePhotos[viewerIdx].url, alt:"Frame photo " + (viewerIdx+1), className:"max-h-[85vh] max-w-[90vw] object-contain rounded-xl shadow", onClick:(e)=> e.stopPropagation()}) :
               React.createElement("div",{className:"max-h-[85vh] max-w-[90vw] bg-white rounded-xl shadow p-6 flex items-center justify-center text-sm text-gray-600", onClick:(e)=> e.stopPropagation()},"Preview not supported for this image type."),
-              React.createElement("button",Object.assign({}, btnProps, { className:"absolute -top-3 -right-3 bg-white rounded-full p-2 shadow border", onClick:()=> setViewerIdx(null), "aria-label":"Close"}),"✕"),
+              React.createElement("button",{type:"button", className:"absolute -top-3 -right-3 bg-white rounded-full p-2 shadow border", onClick:()=> setViewerIdx(null), "aria-label":"Close"},"✕"),
               React.createElement("div",{className:"absolute bottom-2 left-1/2 -translate-x-1/2 text-xs text-white/80"},"Tap outside to close")
             )
           ),
@@ -240,27 +219,23 @@
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Working elevator?"),
               React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",Object.assign({}, btnProps, {
+                React.createElement("button",{type:"button",
                   className:"py-2 rounded-xl border " + (elevatorWorking===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setElevatorWorking(true)
-                }),"Yes"),
-                React.createElement("button",Object.assign({}, btnProps, {
+                  onClick:()=>setElevatorWorking(true)},"Yes"),
+                React.createElement("button",{type:"button",
                   className:"py-2 rounded-xl border " + (elevatorWorking===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setElevatorWorking(false)
-                }),"No")
+                  onClick:()=>setElevatorWorking(false)},"No")
               )
             ),
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"If no, any crane port?"),
               React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",Object.assign({}, btnProps, {
+                React.createElement("button",{type:"button",
                   className:"py-2 rounded-xl border " + (cranePort===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setCranePort(true)
-                }),"Yes"),
-                React.createElement("button",Object.assign({}, btnProps, {
+                  onClick:()=>setCranePort(true)},"Yes"),
+                React.createElement("button",{type:"button",
                   className:"py-2 rounded-xl border " + (cranePort===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setCranePort(false)
-                }),"No")
+                  onClick:()=>setCranePort(false)},"No")
               )
             ),
             React.createElement("div",{className:"mb-2"},
@@ -278,15 +253,15 @@
           // Footer
           React.createElement("div",{className:"sticky bottom-0 inset-x-0 max-w-md mx-auto"},
             React.createElement("div",{className:"m-4 bg-white rounded-2xl shadow border border-gray-200 p-3 flex items-center gap-2"},
-              React.createElement("button",Object.assign({}, btnProps, { className:"flex-1 py-3 rounded-xl bg-blue-600 text-white font-medium active:scale-[.99]", onClick:onSave }),"Save"),
-              React.createElement("button",Object.assign({}, btnProps, { className:"px-4 py-3 rounded-xl border border-gray-300 active:scale-[.99]", onClick:()=>{ 
+              React.createElement("button",{type:"button", className:"flex-1 py-3 rounded-xl bg-blue-600 text-white font-medium active:scale-[.99]", onClick:onSave},"Save"),
+              React.createElement("button",{type:"button", className:"px-4 py-3 rounded-xl border border-gray-300 active:scale-[.99]", onClick:()=>{ 
                 setFrameDecom(null); setFramePowered(null);
                 setCableRun("");
                 setFramePhotos([]); setViewerIdx(null);
                 setElevatorWorking(null); setCranePort(null);
                 setParkingRestrictions("");
                 setEmail(""); setSiteName("");
-              }}),"Reset")
+              }},"Reset")
             )
           )
         )
