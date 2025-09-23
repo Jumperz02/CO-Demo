@@ -16,42 +16,10 @@
 
   <script>
   (function() {
-    const { useState, useEffect, useRef } = React;
-
-    // ---------- Persistence helpers (debounced for text fields) ----------
-    const PERSIST_KEY = "site-capture:v1";
-    function loadPersisted() {
-      try { return JSON.parse(sessionStorage.getItem(PERSIST_KEY) || "{}"); }
-      catch { return {}; }
-    }
-    function saveNow(obj) {
-      try { sessionStorage.setItem(PERSIST_KEY, JSON.stringify(obj)); } catch {}
-    }
-    function useDebouncedSaver(initialObj) {
-      const stateRef = useRef(initialObj || {});
-      const timerRef = useRef(null);
-
-      const setSnapshot = (partial) => {
-        stateRef.current = { ...stateRef.current, ...partial };
-      };
-
-      const saveDebounced = (partial) => {
-        setSnapshot(partial);
-        if (timerRef.current) clearTimeout(timerRef.current);
-        timerRef.current = setTimeout(() => saveNow(stateRef.current), 300);
-      };
-
-      const saveImmediate = (partial) => {
-        setSnapshot(partial);
-        if (timerRef.current) clearTimeout(timerRef.current);
-        saveNow(stateRef.current);
-      };
-
-      return { saveDebounced, saveImmediate, stateRef };
-    }
+    const { useState, useEffect } = React;
 
     function MobileDemo() {
-      // --- Logo (non-persisted) ---
+      // Logo
       const [logoSrc, setLogoSrc] = useState("https://i.postimg.cc/7Lrc5FVV/CTDI.png");
       useEffect(() => {
         try {
@@ -61,28 +29,21 @@
         } catch {}
       }, []);
 
-      // --- Load persisted state once ---
-      const initial = useRef(loadPersisted()); // stable snapshot
-      const persisted0 = initial.current || {};
-      const { saveDebounced, saveImmediate } = useDebouncedSaver(persisted0);
+      // Controlled text fields
+      const [email, setEmail] = useState("");
+      const [siteName, setSiteName] = useState("");
+      const [cableRun, setCableRun] = useState("");
+      const [parkingRestrictions, setParkingRestrictions] = useState("");
 
-      // --- Controlled fields (persisted) ---
-      const [email, setEmail] = useState(persisted0.email ?? "");
-      const [siteName, setSiteName] = useState(persisted0.siteName ?? "");
-      const [cableRun, setCableRun] = useState(persisted0.cableRun ?? "");
-      const [parkingRestrictions, setParkingRestrictions] = useState(persisted0.parkingRestrictions ?? "");
-
-      // --- Toggles / photos (persisted) ---
-      const [frameDecom, setFrameDecom] = useState(persisted0.frameDecom ?? null);
-      const [framePowered, setFramePowered] = useState(persisted0.framePowered ?? null);
-      const [elevatorWorking, setElevatorWorking] = useState(persisted0.elevatorWorking ?? null);
-      const [cranePort, setCranePort] = useState(persisted0.cranePort ?? null);
-
-      // Photos store only data URLs and names (max 6)
-      const [framePhotos, setFramePhotos] = useState(persisted0.framePhotos ?? []); // [{name,url,broken,triedData}]
+      // Toggles / photos
+      const [frameDecom, setFrameDecom] = useState(null);
+      const [framePowered, setFramePowered] = useState(null);
+      const [framePhotos, setFramePhotos] = useState([]); // {name,url,broken,triedData}
       const [viewerIdx, setViewerIdx] = useState(null);
+      const [elevatorWorking, setElevatorWorking] = useState(null);
+      const [cranePort, setCranePort] = useState(null);
 
-      // --- Files ---
+      // Files
       function toDataUrl(file) {
         return new Promise((resolve, reject) => {
           const r = new FileReader();
@@ -105,23 +66,16 @@
             withUrls.push({ name: f.name, url, broken: false, triedData: false });
           }
         }
-        setFramePhotos(prev => {
-          const next = [...prev, ...withUrls].slice(0, 6);
-          saveImmediate({ framePhotos: next });
-          return next;
-        });
+        setFramePhotos(prev => [...prev, ...withUrls].slice(0, 6));
       }
 
-      // Revoke object URLs on unmount (only those created as blobs)
       useEffect(() => () => {
         framePhotos.forEach(p => { if (!p.triedData && p.url?.startsWith("blob:")) URL.revokeObjectURL(p.url); });
-      }, []); // run once
+      }, []);
 
       function clearPhotos() {
         framePhotos.forEach(p => { if (!p.triedData && p.url?.startsWith("blob:")) URL.revokeObjectURL(p.url); });
-        setFramePhotos([]);
-        setViewerIdx(null);
-        saveImmediate({ framePhotos: [] });
+        setFramePhotos([]); setViewerIdx(null);
       }
 
       // Save: thank-you then refresh (no emailing)
@@ -130,7 +84,7 @@
         setTimeout(() => location.reload(), 120);
       }
 
-      // Safer reset (confirmation prevents accidental taps)
+      // Safer reset
       function onReset() {
         if (!confirm("Clear all answers and photos?")) return;
         clearPhotos();
@@ -138,8 +92,10 @@
         setElevatorWorking(null); setCranePort(null);
         setEmail(""); setSiteName(""); setCableRun("");
         setParkingRestrictions("");
-        saveNow({}); // clear persistence immediately
       }
+
+      // helper: keep input focus when clicking buttons
+      const keepFocus = (e) => e.preventDefault();
 
       const Section = (props) =>
         React.createElement("section",{className:"bg-white rounded-2xl shadow p-4"}, props.children);
@@ -171,8 +127,7 @@
                   spellCheck:"false",
                   placeholder:"name@example.com",
                   value: email,
-                  onChange: e => { const v = e.target.value; setEmail(v); saveDebounced({ email: v }); },
-                  onBlur: e => saveImmediate({ email: e.target.value }),
+                  onChange: e => setEmail(e.target.value),
                   className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 })
               ),
@@ -185,8 +140,7 @@
                   spellCheck:"false",
                   placeholder:"Site name",
                   value: siteName,
-                  onChange: e => { const v = e.target.value; setSiteName(v); saveDebounced({ siteName: v }); },
-                  onBlur: e => saveImmediate({ siteName: e.target.value }),
+                  onChange: e => setSiteName(e.target.value),
                   className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 })
               )
@@ -200,24 +154,24 @@
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Is entire frame being decommissioned?"),
               React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button",
+                React.createElement("button",{type:"button", onPointerDown:keepFocus,
                   className:"py-2 rounded-xl border " + (frameDecom===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>{ setFrameDecom(true); saveImmediate({ frameDecom: true }); }},"Yes"),
-                React.createElement("button",{type:"button",
+                  onClick:()=>setFrameDecom(true)},"Yes"),
+                React.createElement("button",{type:"button", onPointerDown:keepFocus,
                   className:"py-2 rounded-xl border " + (frameDecom===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>{ setFrameDecom(false); saveImmediate({ frameDecom: false }); }},"No")
+                  onClick:()=>setFrameDecom(false)},"No")
               )
             ),
 
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Is frame currently powered?"),
               React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button",
+                React.createElement("button",{type:"button", onPointerDown:keepFocus,
                   className:"py-2 rounded-xl border " + (framePowered===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>{ setFramePowered(true); saveImmediate({ framePowered: true }); }},"Yes"),
-                React.createElement("button",{type:"button",
+                  onClick:()=>setFramePowered(true)},"Yes"),
+                React.createElement("button",{type:"button", onPointerDown:keepFocus,
                   className:"py-2 rounded-xl border " + (framePowered===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>{ setFramePowered(false); saveImmediate({ framePowered: false }); }},"No")
+                  onClick:()=>setFramePowered(false)},"No")
               )
             ),
 
@@ -229,8 +183,7 @@
                 min:0,
                 placeholder:"e.g., 75",
                 value: cableRun,
-                onChange: e => { const v = e.target.value; setCableRun(v); saveDebounced({ cableRun: v }); },
-                onBlur: e => saveImmediate({ cableRun: e.target.value }),
+                onChange: e => setCableRun(e.target.value),
                 className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               })
             ),
@@ -245,19 +198,15 @@
                   React.createElement("input",{type:"file", accept:"image/*", capture:"environment", multiple:true, className:"hidden",
                     onChange:e=>handleFilesSelected(e.target.files)})
                 ),
-                framePhotos.length>0 && React.createElement("button",{type:"button", className:"px-3 py-2 text-sm rounded-xl border border-gray-300", onClick:clearPhotos},"Clear")
+                framePhotos.length>0 && React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"px-3 py-2 text-sm rounded-xl border border-gray-300", onClick:clearPhotos},"Clear")
               ),
               framePhotos.length>0 && React.createElement("ul",{className:"mt-3 grid grid-cols-3 gap-2"},
                 framePhotos.map((p, idx) => React.createElement("li",{key:idx, className:"relative"},
-                  React.createElement("button",{type:"button", className:"group aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50", onClick:()=>setViewerIdx(idx), "aria-label":"Open frame photo " + (idx+1)},
+                  React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"group aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50", onClick:()=>setViewerIdx(idx), "aria-label":"Open frame photo " + (idx+1)},
                     !p.broken ? React.createElement("img",{
                       src:p.url, alt:"Frame photo " + (idx+1), className:"h-full w-full object-cover",
                       onError:() => {
-                        setFramePhotos(pp=> {
-                          const next = pp.map((ph,i)=> i===idx ? {...ph, broken:true} : ph);
-                          saveImmediate({ framePhotos: next });
-                          return next;
-                        });
+                        setFramePhotos(pp=>pp.map((ph,i)=> i===idx ? {...ph, broken:true} : ph));
                       }
                     }) : React.createElement("div",{className:"h-full w-full flex flex-col items-center justify-center text-xs text-gray-500 p-2"},
                       React.createElement("span",null,"Preview not supported"),
@@ -274,7 +223,7 @@
             React.createElement("div",{className:"relative max-w-full max-h-full"},
               !framePhotos[viewerIdx].broken ? React.createElement("img",{src:framePhotos[viewerIdx].url, alt:"Frame photo " + (viewerIdx+1), className:"max-h-[85vh] max-w-[90vw] object-contain rounded-xl shadow", onClick:(e)=> e.stopPropagation()}) :
               React.createElement("div",{className:"max-h-[85vh] max-w-[90vw] bg-white rounded-xl shadow p-6 flex items-center justify-center text-sm text-gray-600", onClick:(e)=> e.stopPropagation()},"Preview not supported for this image type."),
-              React.createElement("button",{type:"button", className:"absolute -top-3 -right-3 bg-white rounded-full p-2 shadow border", onClick:()=> setViewerIdx(null), "aria-label":"Close"},"✕"),
+              React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"absolute -top-3 -right-3 bg-white rounded-full p-2 shadow border", onClick:()=> setViewerIdx(null), "aria-label":"Close"},"✕"),
               React.createElement("div",{className:"absolute bottom-2 left-1/2 -translate-x-1/2 text-xs text-white/80"},"Tap outside to close")
             )
           ),
@@ -285,23 +234,23 @@
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Working elevator?"),
               React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button",
+                React.createElement("button",{type:"button", onPointerDown:keepFocus,
                   className:"py-2 rounded-xl border " + (elevatorWorking===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>{ setElevatorWorking(true); saveImmediate({ elevatorWorking: true }); }},"Yes"),
-                React.createElement("button",{type:"button",
+                  onClick:()=>setElevatorWorking(true)},"Yes"),
+                React.createElement("button",{type:"button", onPointerDown:keepFocus,
                   className:"py-2 rounded-xl border " + (elevatorWorking===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>{ setElevatorWorking(false); saveImmediate({ elevatorWorking: false }); }},"No")
+                  onClick:()=>setElevatorWorking(false)},"No")
               )
             ),
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"If no, any crane port?"),
               React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button",
+                React.createElement("button",{type:"button", onPointerDown:keepFocus,
                   className:"py-2 rounded-xl border " + (cranePort===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>{ setCranePort(true); saveImmediate({ cranePort: true }); }},"Yes"),
-                React.createElement("button",{type:"button",
+                  onClick:()=>setCranePort(true)},"Yes"),
+                React.createElement("button",{type:"button", onPointerDown:keepFocus,
                   className:"py-2 rounded-xl border " + (cranePort===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>{ setCranePort(false); saveImmediate({ cranePort: false }); }},"No")
+                  onClick:()=>setCranePort(false)},"No")
               )
             ),
             React.createElement("div",{className:"mb-2"},
@@ -310,8 +259,7 @@
                 rows:3,
                 placeholder:"e.g., loading zone only, height limits, hours...",
                 value: parkingRestrictions,
-                onChange: e => { const v = e.target.value; setParkingRestrictions(v); saveDebounced({ parkingRestrictions: v }); },
-                onBlur: e => saveImmediate({ parkingRestrictions: e.target.value }),
+                onChange: e => setParkingRestrictions(e.target.value),
                 className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               })
             )
@@ -320,8 +268,8 @@
           // Footer
           React.createElement("div",{className:"sticky bottom-0 inset-x-0 max-w-md mx-auto"},
             React.createElement("div",{className:"m-4 bg-white rounded-2xl shadow border border-gray-200 p-3 flex items-center gap-2"},
-              React.createElement("button",{type:"button", className:"flex-1 py-3 rounded-xl bg-blue-600 text-white font-medium active:scale-[.99]", onClick:onSave},"Save"),
-              React.createElement("button",{type:"button", className:"px-4 py-3 rounded-xl border border-gray-300 active:scale-[.99]", onClick:onReset},"Reset")
+              React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"flex-1 py-3 rounded-xl bg-blue-600 text-white font-medium active:scale-[.99]", onClick:onSave},"Save"),
+              React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"px-4 py-3 rounded-xl border border-gray-300 active:scale-[.99]", onClick:onReset},"Reset")
             )
           )
         )
