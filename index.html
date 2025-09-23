@@ -29,18 +29,17 @@
         } catch {}
       }, []);
 
-      // --- Uncontrolled inputs (no re-render while typing) ---
+      // Uncontrolled refs (no focus or change handlers needed)
       const emailRef = useRef(null);
       const siteRef  = useRef(null);
       const cableRef = useRef(null);
       const parkRef  = useRef(null);
 
-      // Frame/Egress state
+      // Toggles / photos (UI only)
       const [frameDecom, setFrameDecom] = useState(null);
       const [framePowered, setFramePowered] = useState(null);
       const [framePhotos, setFramePhotos] = useState([]); // {file,url,broken,triedData}
       const [viewerIdx, setViewerIdx] = useState(null);
-
       const [elevatorWorking, setElevatorWorking] = useState(null);
       const [cranePort, setCranePort] = useState(null);
 
@@ -78,7 +77,7 @@
         setFramePhotos([]); setViewerIdx(null);
       }
 
-      // Save: show thank-you + refresh
+      // Save: show thank-you + refresh (no emailing)
       function onSave() {
         alert("Thanks for contacting CTDI. Someone will be with you shortly!");
         setTimeout(() => location.reload(), 120);
@@ -100,7 +99,7 @@
         // Content
         React.createElement("main",{className:"max-w-md mx-auto p-4 space-y-4"},
 
-          // Top Fields (UNCONTROLLED)
+          // Top Fields (UNCONTROLLED, no focus handlers)
           React.createElement(Section,null,
             React.createElement("div",{className:"grid gap-4"},
               React.createElement("div",null,
@@ -247,9 +246,9 @@
                 if (cableRef.current) cableRef.current.value = "";
                 setFramePhotos([]); setViewerIdx(null);
                 setElevatorWorking(null); setCranePort(null);
-                if (parkRef.current) parkRef.current.value = "";
+                if (parkRef.current)  parkRef.current.value  = "";
                 if (emailRef.current) emailRef.current.value = "";
-                if (siteRef.current) siteRef.current.value = "";
+                if (siteRef.current)  siteRef.current.value  = "";
               }},"Reset")
             )
           )
