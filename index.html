@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Site Capture (Demo)</title>
+  <title>Site Capture (Demo, No State Wipe)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>html,body,#root{height:100%}</style>
 </head>
@@ -16,10 +16,10 @@
 
   <script>
   (function(){
-    const { useState, useEffect, useRef } = React;
+    const { useRef, useState, useEffect } = React;
 
     function MobileDemo() {
-      // Logo (not important to the bug)
+      // --- Logo (irrelevant to bug) ---
       const [logoSrc, setLogoSrc] = useState("https://i.postimg.cc/7Lrc5FVV/CTDI.png");
       useEffect(() => {
         try {
@@ -29,21 +29,22 @@
         } catch {}
       }, []);
 
-      // ---- FREE-FORM FIELDS AS UNCONTROLLED (refs) ----
+      // --- FREE-FORM FIELDS (UNCONTROLLED via refs) ---
       const emailRef = useRef(null);
       const siteNameRef = useRef(null);
       const cableRunRef = useRef(null);
       const parkingRef = useRef(null);
 
-      // ---- Toggles / photos (normal React state) ----
-      const [frameDecom, setFrameDecom] = useState(null);
-      const [framePowered, setFramePowered] = useState(null);
+      // --- YES/NO GROUPS (PURE DOM radios, no React state) ---
+      // We'll just read .checked from refs on Save. No re-renders needed.
+      const frameDecomYes = useRef(null), frameDecomNo = useRef(null);
+      const framePowerYes = useRef(null), framePowerNo = useRef(null);
+      const elevatorYes = useRef(null), elevatorNo = useRef(null);
+      const craneYes = useRef(null), craneNo = useRef(null);
+
+      // --- Photos (kept so your UI still works; not related to text clearing) ---
       const [framePhotos, setFramePhotos] = useState([]); // [{name,url,broken,triedData}]
       const [viewerIdx, setViewerIdx] = useState(null);
-      const [elevatorWorking, setElevatorWorking] = useState(null);
-      const [cranePort, setCranePort] = useState(null);
-
-      // File helpers
       function toDataUrl(file){
         return new Promise((resolve,reject)=>{
           const r = new FileReader();
@@ -75,44 +76,88 @@
         setFramePhotos([]); setViewerIdx(null);
       }
 
-      // Save (demo)
+      // --- Save/Reset (demo only) ---
       function onSave(){
-        // Read values from refs—nothing disappears before this.
+        // Read values from refs
         const payload = {
           email: emailRef.current?.value || "",
           siteName: siteNameRef.current?.value || "",
           cableRun: cableRunRef.current?.value || "",
           parkingRestrictions: parkingRef.current?.value || "",
-          frameDecom, framePowered, elevatorWorking, cranePort,
+          frameDecom: frameDecomYes.current?.checked ? true : frameDecomNo.current?.checked ? false : null,
+          framePowered: framePowerYes.current?.checked ? true : framePowerNo.current?.checked ? false : null,
+          elevatorWorking: elevatorYes.current?.checked ? true : elevatorNo.current?.checked ? false : null,
+          cranePort: craneYes.current?.checked ? true : craneNo.current?.checked ? false : null,
           photos: framePhotos.map(p=>p.name)
         };
-        // Demo message
+        // demo feedback
         alert("Thank you for your submission. A copy has been sent to your email.");
-        // Hard refresh to show it's demo-only
         setTimeout(()=>location.reload(), 120);
       }
 
-      // Reset (demo)
       function onReset(){
         if (!confirm("Clear all answers and photos?")) return;
-        // Clear text fields manually (since they're uncontrolled)
+        // Clear free-form fields
         if (emailRef.current) emailRef.current.value = "";
         if (siteNameRef.current) siteNameRef.current.value = "";
         if (cableRunRef.current) cableRunRef.current.value = "";
         if (parkingRef.current) parkingRef.current.value = "";
-
+        // Clear radios
+        [frameDecomYes, frameDecomNo, framePowerYes, framePowerNo,
+         elevatorYes, elevatorNo, craneYes, craneNo].forEach(r => { if (r.current) r.current.checked = false; });
+        // Clear photos
         clearPhotos();
-        setFrameDecom(null); setFramePowered(null);
-        setElevatorWorking(null); setCranePort(null);
       }
 
-      // Prevent buttons from stealing focus mid-typing
+      // Prevent radio labels from stealing focus from an active text field
       const keepFocus = (e)=>e.preventDefault();
 
       const Section = (props)=>
         React.createElement("section",{className:"bg-white rounded-2xl shadow p-4"}, props.children);
 
+      // A radio "button" pair rendered with Tailwind peer styling, no React state
+      function YesNo({name, yesRef, noRef, label}){
+        // unique ids for accessibility
+        const uid = Math.random().toString(36).slice(2,8);
+        const yesId = `${name}-yes-${uid}`;
+        const noId  = `${name}-no-${uid}`;
+        return React.createElement("div",{className:"mb-4"},
+          React.createElement("label",{className:"block text-sm font-medium mb-1"}, label),
+          React.createElement("div",{className:"grid grid-cols-2 gap-2"},
+            // YES
+            React.createElement("div",null,
+              React.createElement("input",{
+                ref: yesRef, id: yesId, name, type:"radio", value:"yes",
+                className:"peer sr-only"
+              }),
+              React.createElement("label",{
+                htmlFor: yesId,
+                onPointerDown: keepFocus,
+                className:"block text-center py-2 rounded-xl border border-gray-300 bg-white text-gray-700 " +
+                         "peer-checked:bg-blue-600 peer-checked:border-blue-600 peer-checked:text-white " +
+                         "active:scale-[.99]"
+              },"Yes")
+            ),
+            // NO
+            React.createElement("div",null,
+              React.createElement("input",{
+                ref: noRef, id: noId, name, type:"radio", value:"no",
+                className:"peer sr-only"
+              }),
+              React.createElement("label",{
+                htmlFor: noId,
+                onPointerDown: keepFocus,
+                className:"block text-center py-2 rounded-xl border border-gray-300 bg-white text-gray-700 " +
+                         "peer-checked:bg-blue-600 peer-checked:border-blue-600 peer-checked:text-white " +
+                         "active:scale-[.99]"
+              },"No")
+            )
+          )
+        );
+      }
+
       return React.createElement("div",{className:"min-h-screen bg-gray-100 text-gray-900"},
+        // Header
         React.createElement("header",{className:"bg-white border-b border-gray-200"},
           React.createElement("div",{className:"max-w-md mx-auto px-4 py-3 flex items-center justify-center"},
             logoSrc
@@ -121,6 +166,7 @@
           )
         ),
 
+        // Content
         React.createElement("main",{className:"max-w-md mx-auto p-4 space-y-4"},
 
           // Top Fields (UNCONTROLLED)
@@ -161,29 +207,8 @@
           React.createElement(Section,null,
             React.createElement("h2",{className:"text-base font-semibold mb-2"},"Frame Capture"),
 
-            React.createElement("div",{className:"mb-4"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"Is entire frame being decommissioned?"),
-              React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button", onPointerDown:keepFocus,
-                  className:"py-2 rounded-xl border " + (frameDecom===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setFrameDecom(true)},"Yes"),
-                React.createElement("button",{type:"button", onPointerDown:keepFocus,
-                  className:"py-2 rounded-xl border " + (frameDecom===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setFrameDecom(false)},"No")
-              )
-            ),
-
-            React.createElement("div",{className:"mb-4"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"Is frame currently powered?"),
-              React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button", onPointerDown:keepFocus,
-                  className:"py-2 rounded-xl border " + (framePowered===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setFramePowered(true)},"Yes"),
-                React.createElement("button",{type:"button", onPointerDown:keepFocus,
-                  className:"py-2 rounded-xl border " + (framePowered===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setFramePowered(false)},"No")
-              )
-            ),
+            React.createElement(YesNo,{name:"frameDecom", yesRef:frameDecomYes, noRef:frameDecomNo, label:"Is entire frame being decommissioned?"}),
+            React.createElement(YesNo,{name:"framePowered", yesRef:framePowerYes, noRef:framePowerNo, label:"Is frame currently powered?"}),
 
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Approx cable run (ft) to desired cut-off point"),
@@ -208,11 +233,11 @@
                   React.createElement("input",{type:"file", accept:"image/*", capture:"environment", multiple:true, className:"hidden",
                     onChange:e=>handleFilesSelected(e.target.files)})
                 ),
-                framePhotos.length>0 && React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"px-3 py-2 text-sm rounded-xl border border-gray-300", onClick:clearPhotos},"Clear")
+                framePhotos.length>0 && React.createElement("button",{type:"button", className:"px-3 py-2 text-sm rounded-xl border border-gray-300", onClick:clearPhotos},"Clear")
               ),
               framePhotos.length>0 && React.createElement("ul",{className:"mt-3 grid grid-cols-3 gap-2"},
                 framePhotos.map((p, idx) => React.createElement("li",{key:idx, className:"relative"},
-                  React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"group aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50", onClick:()=>setViewerIdx(idx), "aria-label":"Open frame photo " + (idx+1)},
+                  React.createElement("button",{type:"button", className:"group aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50", onClick:()=>setViewerIdx(idx), "aria-label":"Open frame photo " + (idx+1)},
                     !p.broken ? React.createElement("img",{
                       src:p.url, alt:"Frame photo " + (idx+1), className:"h-full w-full object-cover",
                       onError:() => setFramePhotos(pp=>pp.map((ph,i)=> i===idx ? {...ph, broken:true} : ph))
@@ -231,7 +256,7 @@
             React.createElement("div",{className:"relative max-w-full max-h-full"},
               !framePhotos[viewerIdx].broken ? React.createElement("img",{src:framePhotos[viewerIdx].url, alt:"Frame photo " + (viewerIdx+1), className:"max-h-[85vh] max-w-[90vw] object-contain rounded-xl shadow", onClick:(e)=> e.stopPropagation()}) :
               React.createElement("div",{className:"max-h-[85vh] max-w-[90vw] bg-white rounded-xl shadow p-6 flex items-center justify-center text-sm text-gray-600", onClick:(e)=> e.stopPropagation()},"Preview not supported for this image type."),
-              React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"absolute -top-3 -right-3 bg-white rounded-full p-2 shadow border", onClick:()=> setViewerIdx(null), "aria-label":"Close"},"✕"),
+              React.createElement("button",{type:"button", className:"absolute -top-3 -right-3 bg-white rounded-full p-2 shadow border", onClick:()=> setViewerIdx(null), "aria-label":"Close"},"✕"),
               React.createElement("div",{className:"absolute bottom-2 left-1/2 -translate-x-1/2 text-xs text-white/80"},"Tap outside to close")
             )
           ),
@@ -239,28 +264,8 @@
           // Egress Survey
           React.createElement(Section,null,
             React.createElement("h2",{className:"text-base font-semibold mb-2"},"Egress Survey"),
-            React.createElement("div",{className:"mb-4"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"Working elevator?"),
-              React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button", onPointerDown:keepFocus,
-                  className:"py-2 rounded-xl border " + (elevatorWorking===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setElevatorWorking(true)},"Yes"),
-                React.createElement("button",{type:"button", onPointerDown:keepFocus,
-                  className:"py-2 rounded-xl border " + (elevatorWorking===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setElevatorWorking(false)},"No")
-              )
-            ),
-            React.createElement("div",{className:"mb-4"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"If no, any crane port?"),
-              React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button", onPointerDown:keepFocus,
-                  className:"py-2 rounded-xl border " + (cranePort===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setCranePort(true)},"Yes"),
-                React.createElement("button",{type:"button", onPointerDown:keepFocus,
-                  className:"py-2 rounded-xl border " + (cranePort===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"),
-                  onClick:()=>setCranePort(false)},"No")
-              )
-            ),
+            React.createElement(YesNo,{name:"elevatorWorking", yesRef:elevatorYes, noRef:elevatorNo, label:"Working elevator?"}),
+            React.createElement(YesNo,{name:"cranePort", yesRef:craneYes, noRef:craneNo, label:"If no, any crane port?"}),
             React.createElement("div",{className:"mb-2"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Any parking restrictions?"),
               React.createElement("textarea",{
@@ -276,8 +281,8 @@
           // Footer
           React.createElement("div",{className:"sticky bottom-0 inset-x-0 max-w-md mx-auto"},
             React.createElement("div",{className:"m-4 bg-white rounded-2xl shadow border border-gray-200 p-3 flex items-center gap-2"},
-              React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"flex-1 py-3 rounded-xl bg-blue-600 text-white font-medium active:scale-[.99]", onClick:onSave},"Save"),
-              React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"px-4 py-3 rounded-xl border border-gray-300 active:scale-[.99]", onClick:onReset},"Reset")
+              React.createElement("button",{type:"button", className:"flex-1 py-3 rounded-xl bg-blue-600 text-white font-medium active:scale-[.99]", onClick:onSave},"Save"),
+              React.createElement("button",{type:"button", className:"px-4 py-3 rounded-xl border border-gray-300 active:scale-[.99]", onClick:onReset},"Reset")
             )
           )
         )
