@@ -2,263 +2,215 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Site Capture</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <style>html,body,#root{height:100%}</style>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>CTDI – Site Intake</title>
+  <style>
+    :root {
+      --ctdi-blue: #002C5F;
+      --ctdi-green: #3BB029;
+      --bg: #0f172a;
+      --card: #111827;
+      --text: #e5e7eb;
+      --muted: #9ca3af;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(180deg, #0b1220, #0a0f1a 40%, #070d17);
+      color: var(--text);
+    }
+    header {
+      position: sticky; top: 0;
+      background: rgba(0,0,0,0.45);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 16px;
+      display: flex; align-items: center; gap: 10px;
+      z-index: 10;
+    }
+    header .dot { width: 10px; height: 10px; border-radius: 999px; background: var(--ctdi-green); box-shadow: 0 0 12px var(--ctdi-green);}
+    header h1 { margin: 0; font-size: 18px; letter-spacing: .3px; }
+    main { padding: 18px; max-width: 820px; margin: 0 auto; }
+    .card {
+      background: linear-gradient(180deg, #0c1220, #0b101a);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px;
+      margin: 12px 0 18px;
+      box-shadow: 0 10px 30px rgba(0,0,0,.25);
+    }
+    .card h2 { margin: 0 0 12px; font-size: 18px; color: #f3f4f6; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 640px) { .row { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 8px 0 6px; }
+    input, textarea, select {
+      width: 100%;
+      background: #0b1220;
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 12px;
+      font-size: 14px;
+      outline: none;
+      transition: border-color .15s ease;
+    }
+    input:focus, textarea:focus, select:focus { border-color: var(--ctdi-green); }
+    textarea { min-height: 96px; resize: vertical; }
+    .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 8px; }
+    button {
+      border: 1px solid var(--border);
+      background: linear-gradient(180deg, #0e1a2c, #0b1626);
+      color: #fff;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform .05s ease, box-shadow .15s ease, border-color .15s ease;
+    }
+    button.primary {
+      border-color: rgba(59,176,41,.35);
+      background: linear-gradient(180deg, #0f2a4a, #0a1e35);
+      box-shadow: inset 0 0 0 1px rgba(59,176,41,.25), 0 8px 24px rgba(59,176,41,.12);
+    }
+    button:active { transform: translateY(1px); }
+    .toast {
+      position: fixed; inset: auto 12px 12px 12px;
+      background: #0e1726; border: 1px solid var(--border);
+      color: var(--text); border-radius: 14px; padding: 14px 16px;
+      display: none; z-index: 50; box-shadow: 0 12px 30px rgba(0,0,0,.35);
+    }
+    .toast.show { display: block; animation: fadein .18s ease; }
+    @keyframes fadein { from { opacity: 0; transform: translateY(6px);} to { opacity: 1; transform: translateY(0);} }
+    .hint { font-size: 12px; color: var(--muted); margin-top: 6px;}
+    .small { font-size: 12px; color: var(--muted); }
+    .divider { height: 1px; background: var(--border); margin: 14px 0; border-radius: 999px; }
+  </style>
 </head>
-<body class="bg-gray-100">
-  <div id="root"></div>
+<body>
+  <header>
+    <span class="dot" aria-hidden="true"></span>
+    <h1>CTDI – Site Name</h1>
+  </header>
 
-  <!-- React 18 UMD -->
-  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
-  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <main>
+    <form id="siteForm" novalidate>
+      <!-- Basic Info -->
+      <section class="card">
+        <h2>Basic Info</h2>
+        <div class="row">
+          <div>
+            <label for="siteName">Site Name</label>
+            <input id="siteName" name="siteName" type="text" placeholder="e.g., Harrisburg CO #12" autocomplete="off" />
+          </div>
+          <div>
+            <label for="siteId">Site ID (optional)</label>
+            <input id="siteId" name="siteId" type="text" placeholder="e.g., 566571" autocomplete="off" />
+          </div>
+        </div>
+        <div class="row">
+          <div>
+            <label for="contactName">Contact Name</label>
+            <input id="contactName" name="contactName" type="text" placeholder="Your name" autocomplete="name" />
+          </div>
+          <div>
+            <label for="contactEmail">Contact Email</label>
+            <!-- no autofocus; no JS blur -->
+            <input id="contactEmail" name="contactEmail" type="email" inputmode="email" placeholder="name@company.com" autocomplete="email" />
+            <div class="hint">We won’t send an email—Save just shows a confirmation and refreshes.</div>
+          </div>
+        </div>
+        <label for="notes">General Notes</label>
+        <textarea id="notes" name="notes" placeholder="Anything we should know..."></textarea>
+      </section>
+
+      <!-- Egress Survey (moved above Frame Capture) -->
+      <section class="card" id="egress-survey">
+        <h2>Egress Survey</h2>
+        <div class="row">
+          <div>
+            <label for="exitCount">Exit Count</label>
+            <input id="exitCount" name="exitCount" type="number" min="0" step="1" placeholder="0" />
+          </div>
+          <div>
+            <label for="doorType">Door Type</label>
+            <select id="doorType" name="doorType">
+              <option value="" selected disabled>Select…</option>
+              <option>Hinged</option>
+              <option>Sliding</option>
+              <option>Double</option>
+              <option>Other</option>
+            </select>
+          </div>
+        </div>
+        <label for="egressNotes">Egress Notes</label>
+        <textarea id="egressNotes" name="egressNotes" placeholder="Measurements, obstructions, signage, etc."></textarea>
+      </section>
+
+      <!-- Frame Capture (below) -->
+      <section class="card" id="frame-capture">
+        <h2>Frame Capture</h2>
+        <label for="framePhoto">Upload Photo</label>
+        <input id="framePhoto" name="framePhoto" type="file" accept="image/*" capture="environment" />
+        <div class="small">Tip: Use the rear camera for sharper images.</div>
+        <div class="divider"></div>
+        <label for="frameNotes">Frame Notes</label>
+        <textarea id="frameNotes" name="frameNotes" placeholder="Describe the image context…"></textarea>
+      </section>
+
+      <div class="actions">
+        <button type="button" id="resetBtn">Reset</button>
+        <button type="submit" class="primary" id="saveBtn">Save</button>
+      </div>
+    </form>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite">
+    Thanks for contacting CTDI. Someone will be with you shortly!
+  </div>
 
   <script>
-  (function() {
-    const { useState, useEffect, useRef } = React;
+    // No autofocus or blur logic. No focus jumps.
+    (function () {
+      const form = document.getElementById('siteForm');
+      const toast = document.getElementById('toast');
+      const resetBtn = document.getElementById('resetBtn');
 
-    function MobileDemo() {
-      // Logo
-      const [logoSrc, setLogoSrc] = useState("https://i.postimg.cc/7Lrc5FVV/CTDI.png");
-      useEffect(() => {
-        try {
-          const p = new URLSearchParams(location.search);
-          const q = p.get("logo");
-          if (q) setLogoSrc(decodeURIComponent(q));
-        } catch {}
-      }, []);
+      // Prevent native form submission; just show message then refresh.
+      form.addEventListener('submit', function (e) {
+        e.preventDefault();
 
-      // Uncontrolled refs (no focus or change handlers needed)
-      const emailRef = useRef(null);
-      const siteRef  = useRef(null);
-      const cableRef = useRef(null);
-      const parkRef  = useRef(null);
-
-      // Toggles / photos (UI only)
-      const [frameDecom, setFrameDecom] = useState(null);
-      const [framePowered, setFramePowered] = useState(null);
-      const [framePhotos, setFramePhotos] = useState([]); // {file,url,broken,triedData}
-      const [viewerIdx, setViewerIdx] = useState(null);
-      const [elevatorWorking, setElevatorWorking] = useState(null);
-      const [cranePort, setCranePort] = useState(null);
-
-      // Files
-      function toDataUrl(file) {
-        return new Promise((resolve, reject) => {
-          const r = new FileReader();
-          r.onload = () => resolve(String(r.result));
-          r.onerror = () => reject(r.error);
-          r.readAsDataURL(file);
-        });
-      }
-
-      async function handleFilesSelected(files) {
-        if (!files) return;
-        const incoming = Array.from(files).slice(0, Math.max(0, 6 - framePhotos.length));
-        const withUrls = [];
-        for (const f of incoming) {
-          try {
-            const dataUrl = await toDataUrl(f);
-            withUrls.push({ file:f, url:dataUrl, broken:false, triedData:true });
-          } catch {
-            withUrls.push({ file:f, url:URL.createObjectURL(f), broken:false, triedData:false });
-          }
+        // Optional: quick client-side check to avoid accidental empty sends
+        // (doesn't block, just a gentle hint in console)
+        const emailVal = (document.getElementById('contactEmail').value || '').trim();
+        if (!emailVal) {
+          console.log('Note: no email entered; still showing confirmation and refreshing as requested.');
         }
-        setFramePhotos(prev => [...prev, ...withUrls].slice(0, 6));
-      }
 
-      useEffect(() => () => {
-        framePhotos.forEach(p => { if (!p.triedData && p.url.startsWith("blob:")) URL.revokeObjectURL(p.url); });
-      }, []);
+        // Show toast
+        toast.classList.add('show');
 
-      function clearPhotos() {
-        framePhotos.forEach(p => { if (!p.triedData && p.url.startsWith("blob:")) URL.revokeObjectURL(p.url); });
-        setFramePhotos([]); setViewerIdx(null);
-      }
+        // Refresh after a short pause
+        setTimeout(() => {
+          // Hard refresh to clear any transient state
+          location.reload();
+        }, 1500);
+      });
 
-      // Save: show thank-you + refresh (no emailing)
-      function onSave() {
-        alert("Thank you for your submission. A copy has been sent to your email.");
-        setTimeout(() => location.reload(), 120);
-      }
+      resetBtn.addEventListener('click', function () {
+        form.reset();
+      });
 
-      const Section = (props) =>
-        React.createElement("section",{className:"bg-white rounded-2xl shadow p-4"}, props.children);
-
-      return React.createElement("div",{className:"min-h-screen bg-gray-100 text-gray-900"},
-        // Header with logo
-        React.createElement("header",{className:"bg-white border-b border-gray-200"},
-          React.createElement("div",{className:"max-w-md mx-auto px-4 py-3 flex items-center justify-center"},
-            logoSrc
-              ? React.createElement("img",{src:logoSrc, alt:"CTDI logo", className:"h-6 object-contain", onError:()=>setLogoSrc(null)})
-              : React.createElement("div", {className:"h-6"})
-          )
-        ),
-
-        // Content
-        React.createElement("main",{className:"max-w-md mx-auto p-4 space-y-4"},
-
-          // Top Fields (UNCONTROLLED, no focus handlers)
-          React.createElement(Section,null,
-            React.createElement("div",{className:"grid gap-4"},
-              React.createElement("div",null,
-                React.createElement("label",{className:"block text-sm font-medium mb-1"},"Email"),
-                React.createElement("input",{
-                  ref: emailRef,
-                  type:"email",
-                  inputMode:"email",
-                  autoCapitalize:"none",
-                  autoCorrect:"off",
-                  spellCheck:"false",
-                  enterKeyHint:"done",
-                  placeholder:"name@example.com",
-                  className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                })
-              ),
-              React.createElement("div",null,
-                React.createElement("label",{className:"block text-sm font-medium mb-1"},"Site Name"),
-                React.createElement("input",{
-                  ref: siteRef,
-                  type:"text",
-                  autoCapitalize:"words",
-                  autoCorrect:"off",
-                  spellCheck:"false",
-                  enterKeyHint:"done",
-                  placeholder:"Site name",
-                  className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                })
-              )
-            )
-          ),
-
-          // Frame Capture
-          React.createElement(Section,null,
-            React.createElement("h2",{className:"text-base font-semibold mb-2"},"Frame Capture"),
-
-            React.createElement("div",{className:"mb-4"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"Is entire frame being decommissioned?"),
-              React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button", className:"py-2 rounded-xl border " + (frameDecom===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"), onClick:()=>setFrameDecom(true)},"Yes"),
-                React.createElement("button",{type:"button", className:"py-2 rounded-xl border " + (frameDecom===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"), onClick:()=>setFrameDecom(false)},"No")
-              )
-            ),
-
-            React.createElement("div",{className:"mb-4"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"Is frame currently powered?"),
-              React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button", className:"py-2 rounded-xl border " + (framePowered===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"), onClick:()=>setFramePowered(true)},"Yes"),
-                React.createElement("button",{type:"button", className:"py-2 rounded-xl border " + (framePowered===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"), onClick:()=>setFramePowered(false)},"No")
-              )
-            ),
-
-            React.createElement("div",{className:"mb-4"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"Approx cable run (ft) to desired cut-off point"),
-              React.createElement("input",{
-                ref: cableRef,
-                type:"number",
-                inputMode:"numeric",
-                min:0,
-                placeholder:"e.g., 75",
-                className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              })
-            ),
-
-            React.createElement("div",{className:"mb-2"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"Pics of frame"),
-              React.createElement("div",{className:"flex items-center gap-2"},
-                React.createElement("label",{className:"flex-1 inline-flex items-center justify-center gap-2 rounded-xl border border-dashed border-gray-300 px-3 py-3 text-sm text-gray-700 active:scale-[.99]"},
-                  React.createElement("svg",{xmlns:"http://www.w3.org/2000/svg", viewBox:"0 0 24 24", fill:"currentColor", className:"w-5 h-5"},
-                    React.createElement("path",{d:"M6.75 7.5A1.5 1.5 0 0 1 8.25 6h7.5a1.5 1.5 0 0 1 1.5 1.5V8h.75A2.25 2.25 0 0 1 20.25 10.25v7.5A2.25 2.25 0 0 1 18 20H6a2.25 2.25 0 0 1-2.25-2.25v-7.5A2.25 2.25 0 0 1 6 8h.75V7.5zM8.25 8.25v-.75h7.5v.75H8.25zM12 10.5a3.75 3.75 0 1 0 0 7.5 3.75 3.75 0 0 0 0-7.5z"})),
-                  React.createElement("span",null,"Upload"),
-                  React.createElement("input",{type:"file", accept:"image/*", capture:"environment", multiple:true, className:"hidden",
-                    onChange:e=>handleFilesSelected(e.target.files)})
-                ),
-                framePhotos.length>0 && React.createElement("button",{type:"button", className:"px-3 py-2 text-sm rounded-xl border border-gray-300", onClick:clearPhotos},"Clear")
-              ),
-              framePhotos.length>0 && React.createElement("ul",{className:"mt-3 grid grid-cols-3 gap-2"},
-                framePhotos.map((p, idx) => React.createElement("li",{key:idx, className:"relative"},
-                  React.createElement("button",{type:"button", className:"group aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50", onClick:()=>setViewerIdx(idx), "aria-label":"Open frame photo " + (idx+1)},
-                    !p.broken ? React.createElement("img",{
-                      src:p.url, alt:"Frame photo " + (idx+1), className:"h-full w-full object-cover",
-                      onError:() => {
-                        if (!p.triedData) {
-                          try { const r=new FileReader(); r.onload=()=>setFramePhotos(pp=>pp.map((ph,i)=>i===idx?{...ph,url:String(r.result),triedData:true}:ph)); r.readAsDataURL(p.file); }
-                          catch(e){ setFramePhotos(pp=>pp.map((ph,i)=>i===idx?{...ph,broken:true}:ph)); }
-                        } else {
-                          setFramePhotos(pp=>pp.map((ph,i)=>i===idx?{...ph,broken:true}:ph));
-                        }
-                      }
-                    }) : React.createElement("div",{className:"h-full w-full flex flex-col items-center justify-center text-xs text-gray-500 p-2"},
-                      React.createElement("span",null,"Preview not supported"),
-                      React.createElement("span",{className:"block text-[10px] break-all mt-1"}, p.file.name)
-                    )
-                  )
-                ))
-              )
-            )
-          ),
-
-          // Lightbox
-          (viewerIdx!==null && framePhotos[viewerIdx]) && React.createElement("div",{className:"fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4", role:"dialog","aria-modal":"true", tabIndex:-1, onKeyDown:(e)=> e.key==="Escape" && setViewerIdx(null), onClick:()=> setViewerIdx(null)},
-            React.createElement("div",{className:"relative max-w-full max-h-full"},
-              !framePhotos[viewerIdx].broken ? React.createElement("img",{src:framePhotos[viewerIdx].url, alt:"Frame photo " + (viewerIdx+1), className:"max-h-[85vh] max-w-[90vw] object-contain rounded-xl shadow", onClick:(e)=> e.stopPropagation()}) :
-              React.createElement("div",{className:"max-h-[85vh] max-w-[90vw] bg-white rounded-xl shadow p-6 flex items-center justify-center text-sm text-gray-600", onClick:(e)=> e.stopPropagation()},"Preview not supported for this image type."),
-              React.createElement("button",{type:"button", className:"absolute -top-3 -right-3 bg-white rounded-full p-2 shadow border", onClick:()=> setViewerIdx(null), "aria-label":"Close"},"✕"),
-              React.createElement("div",{className:"absolute bottom-2 left-1/2 -translate-x-1/2 text-xs text-white/80"},"Tap outside to close")
-            )
-          ),
-
-          // Egress Survey
-          React.createElement(Section,null,
-            React.createElement("h2",{className:"text-base font-semibold mb-2"},"Egress Survey"),
-            React.createElement("div",{className:"mb-4"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"Working elevator?"),
-              React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button", className:"py-2 rounded-xl border " + (elevatorWorking===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"), onClick:()=>setElevatorWorking(true)},"Yes"),
-                React.createElement("button",{type:"button", className:"py-2 rounded-xl border " + (elevatorWorking===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"), onClick:()=>setElevatorWorking(false)},"No")
-              )
-            ),
-            React.createElement("div",{className:"mb-4"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"If no, any crane port?"),
-              React.createElement("div",{className:"grid grid-cols-2 gap-2"},
-                React.createElement("button",{type:"button", className:"py-2 rounded-xl border " + (cranePort===true ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"), onClick:()=>setCranePort(true)},"Yes"),
-                React.createElement("button",{type:"button", className:"py-2 rounded-xl border " + (cranePort===false ? "bg-blue-600 text-white border-blue-600":"bg-white text-gray-700 border-gray-300"), onClick:()=>setCranePort(false)},"No")
-              )
-            ),
-            React.createElement("div",{className:"mb-2"},
-              React.createElement("label",{className:"block text-sm font-medium mb-1"},"Any parking restrictions?"),
-              React.createElement("textarea",{
-                ref: parkRef,
-                rows:3,
-                placeholder:"e.g., loading zone only, height limits, hours...",
-                className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              })
-            )
-          ),
-
-          // Footer
-          React.createElement("div",{className:"sticky bottom-0 inset-x-0 max-w-md mx-auto"},
-            React.createElement("div",{className:"m-4 bg-white rounded-2xl shadow border border-gray-200 p-3 flex items-center gap-2"},
-              React.createElement("button",{type:"button", className:"flex-1 py-3 rounded-xl bg-blue-600 text-white font-medium active:scale-[.99]", onClick:onSave},"Save"),
-              React.createElement("button",{type:"button", className:"px-4 py-3 rounded-xl border border-gray-300 active:scale-[.99]", onClick:()=>{ 
-                setFrameDecom(null); setFramePowered(null);
-                if (cableRef.current) cableRef.current.value = "";
-                setFramePhotos([]); setViewerIdx(null);
-                setElevatorWorking(null); setCranePort(null);
-                if (parkRef.current)  parkRef.current.value  = "";
-                if (emailRef.current) emailRef.current.value = "";
-                if (siteRef.current)  siteRef.current.value  = "";
-              }},"Reset")
-            )
-          )
-        )
-      );
-    }
-
-    const root = ReactDOM.createRoot(document.getElementById("root"));
-    root.render(React.createElement(MobileDemo));
-  })();
+      // Defensive: ensure no element causes blur-based jumps (none added).
+      // Also, disable Enter key from accidentally submitting mid-typing in inputs.
+      form.addEventListener('keydown', function (e) {
+        const tag = e.target.tagName.toLowerCase();
+        if (e.key === 'Enter' && (tag === 'input' || tag === 'select')) {
+          e.preventDefault();
+        }
+      });
+    })();
   </script>
 </body>
 </html>
