@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>Site Capture</title>
+  <title>Site Capture (Demo)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>html,body,#root{height:100%}</style>
 </head>
@@ -15,11 +15,11 @@
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
 
   <script>
-  (function() {
-    const { useState, useEffect } = React;
+  (function(){
+    const { useState, useEffect, useRef } = React;
 
     function MobileDemo() {
-      // Logo
+      // Logo (not important to the bug)
       const [logoSrc, setLogoSrc] = useState("https://i.postimg.cc/7Lrc5FVV/CTDI.png");
       useEffect(() => {
         try {
@@ -29,96 +29,107 @@
         } catch {}
       }, []);
 
-      // Controlled text fields
-      const [email, setEmail] = useState("");
-      const [siteName, setSiteName] = useState("");
-      const [cableRun, setCableRun] = useState("");
-      const [parkingRestrictions, setParkingRestrictions] = useState("");
+      // ---- FREE-FORM FIELDS AS UNCONTROLLED (refs) ----
+      const emailRef = useRef(null);
+      const siteNameRef = useRef(null);
+      const cableRunRef = useRef(null);
+      const parkingRef = useRef(null);
 
-      // Toggles / photos
+      // ---- Toggles / photos (normal React state) ----
       const [frameDecom, setFrameDecom] = useState(null);
       const [framePowered, setFramePowered] = useState(null);
-      const [framePhotos, setFramePhotos] = useState([]); // {name,url,broken,triedData}
+      const [framePhotos, setFramePhotos] = useState([]); // [{name,url,broken,triedData}]
       const [viewerIdx, setViewerIdx] = useState(null);
       const [elevatorWorking, setElevatorWorking] = useState(null);
       const [cranePort, setCranePort] = useState(null);
 
-      // Files
-      function toDataUrl(file) {
-        return new Promise((resolve, reject) => {
+      // File helpers
+      function toDataUrl(file){
+        return new Promise((resolve,reject)=>{
           const r = new FileReader();
           r.onload = () => resolve(String(r.result));
           r.onerror = () => reject(r.error);
           r.readAsDataURL(file);
         });
       }
-
-      async function handleFilesSelected(files) {
-        if (!files) return;
+      async function handleFilesSelected(files){
+        if(!files) return;
         const incoming = Array.from(files).slice(0, Math.max(0, 6 - framePhotos.length));
         const withUrls = [];
         for (const f of incoming) {
           try {
             const dataUrl = await toDataUrl(f);
-            withUrls.push({ name: f.name, url: dataUrl, broken: false, triedData: true });
+            withUrls.push({ name:f.name, url:dataUrl, broken:false, triedData:true });
           } catch {
             const url = URL.createObjectURL(f);
-            withUrls.push({ name: f.name, url, broken: false, triedData: false });
+            withUrls.push({ name:f.name, url, broken:false, triedData:false });
           }
         }
-        setFramePhotos(prev => [...prev, ...withUrls].slice(0, 6));
+        setFramePhotos(prev => [...prev, ...withUrls].slice(0,6));
       }
-
-      useEffect(() => () => {
-        framePhotos.forEach(p => { if (!p.triedData && p.url?.startsWith("blob:")) URL.revokeObjectURL(p.url); });
-      }, []);
-
-      function clearPhotos() {
-        framePhotos.forEach(p => { if (!p.triedData && p.url?.startsWith("blob:")) URL.revokeObjectURL(p.url); });
+      useEffect(()=>()=>{ // revoke blobs on unmount
+        framePhotos.forEach(p => { if(!p.triedData && p.url?.startsWith("blob:")) URL.revokeObjectURL(p.url); });
+      },[]);
+      function clearPhotos(){
+        framePhotos.forEach(p => { if(!p.triedData && p.url?.startsWith("blob:")) URL.revokeObjectURL(p.url); });
         setFramePhotos([]); setViewerIdx(null);
       }
 
-      // Save: thank-you then refresh (no emailing)
-      function onSave() {
+      // Save (demo)
+      function onSave(){
+        // Read values from refs—nothing disappears before this.
+        const payload = {
+          email: emailRef.current?.value || "",
+          siteName: siteNameRef.current?.value || "",
+          cableRun: cableRunRef.current?.value || "",
+          parkingRestrictions: parkingRef.current?.value || "",
+          frameDecom, framePowered, elevatorWorking, cranePort,
+          photos: framePhotos.map(p=>p.name)
+        };
+        // Demo message
         alert("Thank you for your submission. A copy has been sent to your email.");
-        setTimeout(() => location.reload(), 120);
+        // Hard refresh to show it's demo-only
+        setTimeout(()=>location.reload(), 120);
       }
 
-      // Safer reset
-      function onReset() {
+      // Reset (demo)
+      function onReset(){
         if (!confirm("Clear all answers and photos?")) return;
+        // Clear text fields manually (since they're uncontrolled)
+        if (emailRef.current) emailRef.current.value = "";
+        if (siteNameRef.current) siteNameRef.current.value = "";
+        if (cableRunRef.current) cableRunRef.current.value = "";
+        if (parkingRef.current) parkingRef.current.value = "";
+
         clearPhotos();
         setFrameDecom(null); setFramePowered(null);
         setElevatorWorking(null); setCranePort(null);
-        setEmail(""); setSiteName(""); setCableRun("");
-        setParkingRestrictions("");
       }
 
-      // helper: keep input focus when clicking buttons
-      const keepFocus = (e) => e.preventDefault();
+      // Prevent buttons from stealing focus mid-typing
+      const keepFocus = (e)=>e.preventDefault();
 
-      const Section = (props) =>
+      const Section = (props)=>
         React.createElement("section",{className:"bg-white rounded-2xl shadow p-4"}, props.children);
 
       return React.createElement("div",{className:"min-h-screen bg-gray-100 text-gray-900"},
-        // Header with logo
         React.createElement("header",{className:"bg-white border-b border-gray-200"},
           React.createElement("div",{className:"max-w-md mx-auto px-4 py-3 flex items-center justify-center"},
             logoSrc
               ? React.createElement("img",{src:logoSrc, alt:"CTDI logo", className:"h-6 object-contain", onError:()=>setLogoSrc(null)})
-              : React.createElement("div", {className:"h-6"})
+              : React.createElement("div",{className:"h-6"})
           )
         ),
 
-        // Content
         React.createElement("main",{className:"max-w-md mx-auto p-4 space-y-4"},
 
-          // Top Fields (CONTROLLED)
+          // Top Fields (UNCONTROLLED)
           React.createElement(Section,null,
             React.createElement("div",{className:"grid gap-4"},
               React.createElement("div",null,
                 React.createElement("label",{className:"block text-sm font-medium mb-1"},"Email"),
                 React.createElement("input",{
+                  ref: emailRef,
                   type:"email",
                   inputMode:"email",
                   autoCapitalize:"none",
@@ -126,21 +137,20 @@
                   autoComplete:"email",
                   spellCheck:"false",
                   placeholder:"name@example.com",
-                  value: email,
-                  onChange: e => setEmail(e.target.value),
+                  defaultValue:"",
                   className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 })
               ),
               React.createElement("div",null,
                 React.createElement("label",{className:"block text-sm font-medium mb-1"},"Site Name"),
                 React.createElement("input",{
+                  ref: siteNameRef,
                   type:"text",
                   autoCapitalize:"words",
                   autoCorrect:"off",
                   spellCheck:"false",
                   placeholder:"Site name",
-                  value: siteName,
-                  onChange: e => setSiteName(e.target.value),
+                  defaultValue:"",
                   className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 })
               )
@@ -178,12 +188,12 @@
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Approx cable run (ft) to desired cut-off point"),
               React.createElement("input",{
+                ref: cableRunRef,
                 type:"number",
                 inputMode:"numeric",
                 min:0,
                 placeholder:"e.g., 75",
-                value: cableRun,
-                onChange: e => setCableRun(e.target.value),
+                defaultValue:"",
                 className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               })
             ),
@@ -205,9 +215,7 @@
                   React.createElement("button",{type:"button", onPointerDown:keepFocus, className:"group aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50", onClick:()=>setViewerIdx(idx), "aria-label":"Open frame photo " + (idx+1)},
                     !p.broken ? React.createElement("img",{
                       src:p.url, alt:"Frame photo " + (idx+1), className:"h-full w-full object-cover",
-                      onError:() => {
-                        setFramePhotos(pp=>pp.map((ph,i)=> i===idx ? {...ph, broken:true} : ph));
-                      }
+                      onError:() => setFramePhotos(pp=>pp.map((ph,i)=> i===idx ? {...ph, broken:true} : ph))
                     }) : React.createElement("div",{className:"h-full w-full flex flex-col items-center justify-center text-xs text-gray-500 p-2"},
                       React.createElement("span",null,"Preview not supported"),
                       React.createElement("span",{className:"block text-[10px] break-all mt-1"}, p.name)
@@ -256,10 +264,10 @@
             React.createElement("div",{className:"mb-2"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Any parking restrictions?"),
               React.createElement("textarea",{
+                ref: parkingRef,
                 rows:3,
                 placeholder:"e.g., loading zone only, height limits, hours...",
-                value: parkingRestrictions,
-                onChange: e => setParkingRestrictions(e.target.value),
+                defaultValue:"",
                 className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               })
             )
