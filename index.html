@@ -1,3 +1,8 @@
+# make a fresh folder and enter it
+mkdir site-capture && cd site-capture
+
+# --- index.html (single file app) ---
+cat > index.html <<'HTML'
 <!doctype html>
 <html lang="en">
 <head>
@@ -263,3 +268,30 @@
   </script>
 </body>
 </html>
+HTML
+
+# --- README ---
+cat > README.md <<'MD'
+# Site Capture (Mobile)
+
+Mobile-friendly, single-file UI for on-site capture (Frame + Egress).
+
+## Deploy on GitHub Pages
+1. Push this repo to GitHub (public).
+2. Settings → Pages → **Deploy from a branch**.
+3. Branch: `main` • Folder: `/ (root)`.
+4. Visit: `https://<your-username>.github.io/<repo-name>/`
+
+### Notes
+- **Save** opens your mail client (mailto) to the address in the **Email** field. Mailto cannot attach photos.
+- Logo can be overridden via query: `?logo=<url>`
+MD
+
+# init git and commit
+git init
+git add index.html README.md
+git commit -m "Initial commit: Site Capture single-file app"
+git branch -M main
+echo 'Repo created. Next: create the GitHub repo and push:'
+echo '  git remote add origin https://github.com/<your-username>/<repo-name>.git'
+echo '  git push -u origin main'
