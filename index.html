@@ -16,7 +16,7 @@
 
   <script>
   (function() {
-    const { useState, useEffect, useRef } = React;
+    const { useState, useEffect } = React;
 
     function MobileDemo() {
       // Logo
@@ -29,13 +29,13 @@
         } catch {}
       }, []);
 
-      // Uncontrolled refs (no focus or change handlers needed)
-      const emailRef = useRef(null);
-      const siteRef  = useRef(null);
-      const cableRef = useRef(null);
-      const parkRef  = useRef(null);
+      // TEXT INPUTS — controlled (persist through re-renders)
+      const [email, setEmail] = useState("");
+      const [siteName, setSiteName] = useState("");
+      const [cableRun, setCableRun] = useState("");
+      const [parkingRestrictions, setParkingRestrictions] = useState("");
 
-      // Toggles / photos (UI only)
+      // Toggles / photos
       const [frameDecom, setFrameDecom] = useState(null);
       const [framePowered, setFramePowered] = useState(null);
       const [framePhotos, setFramePhotos] = useState([]); // {file,url,broken,triedData}
@@ -77,7 +77,7 @@
         setFramePhotos([]); setViewerIdx(null);
       }
 
-      // Save: show thank-you + refresh (no emailing)
+      // Save: thank-you then refresh
       function onSave() {
         alert("Thank you for your submission. A copy has been sent to your email.");
         setTimeout(() => location.reload(), 120);
@@ -99,13 +99,12 @@
         // Content
         React.createElement("main",{className:"max-w-md mx-auto p-4 space-y-4"},
 
-          // Top Fields (UNCONTROLLED, no focus handlers)
+          // Top Fields (CONTROLLED)
           React.createElement(Section,null,
             React.createElement("div",{className:"grid gap-4"},
               React.createElement("div",null,
                 React.createElement("label",{className:"block text-sm font-medium mb-1"},"Email"),
                 React.createElement("input",{
-                  ref: emailRef,
                   type:"email",
                   inputMode:"email",
                   autoCapitalize:"none",
@@ -113,19 +112,22 @@
                   spellCheck:"false",
                   enterKeyHint:"done",
                   placeholder:"name@example.com",
+                  value: email,
+                  onChange: e => setEmail(e.target.value),
                   className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 })
               ),
               React.createElement("div",null,
                 React.createElement("label",{className:"block text-sm font-medium mb-1"},"Site Name"),
                 React.createElement("input",{
-                  ref: siteRef,
                   type:"text",
                   autoCapitalize:"words",
                   autoCorrect:"off",
                   spellCheck:"false",
                   enterKeyHint:"done",
                   placeholder:"Site name",
+                  value: siteName,
+                  onChange: e => setSiteName(e.target.value),
                   className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 })
               )
@@ -155,11 +157,12 @@
             React.createElement("div",{className:"mb-4"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Approx cable run (ft) to desired cut-off point"),
               React.createElement("input",{
-                ref: cableRef,
                 type:"number",
                 inputMode:"numeric",
                 min:0,
                 placeholder:"e.g., 75",
+                value: cableRun,
+                onChange: e => setCableRun(e.target.value),
                 className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               })
             ),
@@ -229,9 +232,10 @@
             React.createElement("div",{className:"mb-2"},
               React.createElement("label",{className:"block text-sm font-medium mb-1"},"Any parking restrictions?"),
               React.createElement("textarea",{
-                ref: parkRef,
                 rows:3,
                 placeholder:"e.g., loading zone only, height limits, hours...",
+                value: parkingRestrictions,
+                onChange: e => setParkingRestrictions(e.target.value),
                 className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"
               })
             )
@@ -243,12 +247,11 @@
               React.createElement("button",{type:"button", className:"flex-1 py-3 rounded-xl bg-blue-600 text-white font-medium active:scale-[.99]", onClick:onSave},"Save"),
               React.createElement("button",{type:"button", className:"px-4 py-3 rounded-xl border border-gray-300 active:scale-[.99]", onClick:()=>{ 
                 setFrameDecom(null); setFramePowered(null);
-                if (cableRef.current) cableRef.current.value = "";
+                setCableRun("");
                 setFramePhotos([]); setViewerIdx(null);
                 setElevatorWorking(null); setCranePort(null);
-                if (parkRef.current)  parkRef.current.value  = "";
-                if (emailRef.current) emailRef.current.value = "";
-                if (siteRef.current)  siteRef.current.value  = "";
+                setParkingRestrictions("");
+                setEmail(""); setSiteName("");
               }},"Reset")
             )
           )
