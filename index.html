@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <title>CTDI Central Office Survey</title>
+  <title>Site Capture</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>html,body,#root{height:100%}</style>
 </head>
@@ -19,7 +19,7 @@
     const { useState, useEffect } = React;
 
     function MobileDemo() {
-      // Logo (defaults to your link, override with ?logo=)
+      // Logo (defaults to your link, can override with ?logo=)
       const [logoSrc, setLogoSrc] = useState("https://i.postimg.cc/7Lrc5FVV/CTDI.png");
       useEffect(() => {
         try {
@@ -30,8 +30,8 @@
       }, []);
 
       // Top fields
-      const [email, setEmail] = useState("");
-      const [siteFree, setSiteFree] = useState("");
+      const [email, setEmail] = useState("");    // recipient
+      const [siteName, setSiteName] = useState("");
 
       // Frame capture
       const [frameDecom, setFrameDecom] = useState(null);
@@ -45,7 +45,7 @@
       const [cranePort, setCranePort] = useState(null);
       const [parkingRestrictions, setParkingRestrictions] = useState("");
 
-      // Read as Data URL (best compatibility)
+      // Data URL (best compatibility)
       function toDataUrl(file) {
         return new Promise((resolve, reject) => {
           const r = new FileReader();
@@ -81,14 +81,53 @@
 
       function Section(props){ return React.createElement("section",{className:"bg-white rounded-2xl shadow p-4"}, props.children); }
 
+      // Save: open mail draft to Email field (no attachments via mailto)
+      function onSave() {
+        const to = (email||"").trim();
+        const isValidEmail = s => /.+@.+\..+/.test(s);
+        if (!isValidEmail(to)) {
+          alert("Please enter a valid Email address to send to.");
+          return;
+        }
+        const yn = v => v===true ? "Yes" : v===false ? "No" : "—";
+        const line = (k,v) => `${k}: ${v}`;
+        const body = [
+          line("Timestamp", new Date().toLocaleString()),
+          line("Site Name", siteName || ""),
+          line("Is entire frame being decommissioned?", yn(frameDecom)),
+          line("Is frame currently powered?", yn(framePowered)),
+          line("Approx cable run (ft)", cableRun || ""),
+          "",
+          "Egress Survey:",
+          line("Working elevator?", yn(elevatorWorking)),
+          line("If no, any crane port?", yn(cranePort)),
+          line("Parking restrictions", (parkingRestrictions || "").replace(/\n/g, " ")),
+          "",
+          `Photos: ${framePhotos.length} file(s)`,
+          ...framePhotos.map(p => ` - ${p.file.name}`)
+        ].join("\n");
+        const subject = `Site Capture${siteName ? ` - ${siteName}` : ""}`;
+        const mailto = `mailto:${encodeURIComponent(to)}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        location.href = mailto;
+      }
+
+      // tiny smoke tests
+      useEffect(() => {
+        try {
+          console.assert(( "line1\nline2".replace(/\n/g," ") ) === "line1 line2", "newline replace");
+          const valid = ["a@b.co","u@x.y"]; const inv = ["","abc","a@b"];
+          const isValid = s => /.+@.+\..+/.test(s);
+          console.assert(valid.every(isValid) && inv.every(x=>!isValid(x)), "email validate");
+        } catch(e) { console.warn("smoke tests failed", e); }
+      }, []);
+
       return React.createElement("div",{className:"min-h-screen bg-gray-100 text-gray-900"},
         // Header with logo
         React.createElement("header",{className:"bg-white border-b border-gray-200"},
           React.createElement("div",{className:"max-w-md mx-auto px-4 py-3 flex items-center justify-center"},
-            React.createElement("img",{
-              src:logoSrc, alt:"CTDI logo", className:"h-6 object-contain",
-              onError:()=>setLogoSrc(null)
-            })
+            logoSrc
+              ? React.createElement("img",{src:logoSrc, alt:"CTDI logo", className:"h-6 object-contain", onError:()=>setLogoSrc(null)})
+              : React.createElement("div", {className:"h-6"})
           )
         ),
 
@@ -105,8 +144,8 @@
               ),
               React.createElement("div",null,
                 React.createElement("label",{className:"block text-sm font-medium mb-1"},"Site Name"),
-                React.createElement("input",{type:"text", placeholder:"Free form text", value:siteFree,
-                  onChange:e=>setSiteFree(e.target.value),
+                React.createElement("input",{type:"text", placeholder:"Site name", value:siteName,
+                  onChange:e=>setSiteName(e.target.value),
                   className:"w-full rounded-xl border border-gray-300 px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500"})
               )
             )
@@ -153,8 +192,7 @@
               ),
               framePhotos.length>0 && React.createElement("ul",{className:"mt-3 grid grid-cols-3 gap-2"},
                 framePhotos.map((p, idx) => React.createElement("li",{key:idx, className:"relative"},
-                  React.createElement("button",{type:"button", className:"group aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50", onClick:()=>setViewerIdx(idx),
-                    "aria-label":"Open frame photo " + (idx+1)},
+                  React.createElement("button",{type:"button", className:"group aspect-square w-full overflow-hidden rounded-xl border border-gray-200 bg-gray-50", onClick:()=>setViewerIdx(idx), "aria-label":"Open frame photo " + (idx+1)},
                     !p.broken ? React.createElement("img",{
                       src:p.url, alt:"Frame photo " + (idx+1), className:"h-full w-full object-cover",
                       onError:() => {
@@ -211,8 +249,8 @@
           // Footer
           React.createElement("div",{className:"sticky bottom-0 inset-x-0 max-w-md mx-auto"},
             React.createElement("div",{className:"m-4 bg-white rounded-2xl shadow border border-gray-200 p-3 flex items-center gap-2"},
-              React.createElement("button",{className:"flex-1 py-3 rounded-xl bg-blue-600 text-white font-medium active:scale-[.99]"},"Save"),
-              React.createElement("button",{className:"px-4 py-3 rounded-xl border border-gray-300 active:scale-[.99]", onClick:()=>{ setFrameDecom(null); setFramePowered(null); setCableRun(""); clearPhotos(); setElevatorWorking(null); setCranePort(null); setParkingRestrictions(""); setEmail(""); setSiteFree(""); }},"Reset")
+              React.createElement("button",{className:"flex-1 py-3 rounded-xl bg-blue-600 text-white font-medium active:scale-[.99]", onClick:onSave},"Save"),
+              React.createElement("button",{className:"px-4 py-3 rounded-xl border border-gray-300 active:scale-[.99]", onClick:()=>{ setFrameDecom(null); setFramePowered(null); setCableRun(""); clearPhotos(); setElevatorWorking(null); setCranePort(null); setParkingRestrictions(""); setEmail(""); setSiteName(""); }},"Reset")
             )
           )
         )
